@@ -9,68 +9,68 @@ mt5.initialize()
 class MT5:
 
    def get_data(symbol, n, timeframe=mt5.TIMEFRAME_D1):
-        """ Function to import the data of the chosen symbol"""
+        """ Функция для импорта данных выбранного символа"""
 
-        # Initialize the connection if there is not
+        # Инициализируем соединение если его нет
         mt5.initialize()
 
-        # Current date extract
+        # Получаем текущую дату
         utc_from = datetime.now()
 
-        # Import the data into a tuple
+        # Импортируем данные в кортеж
         rates = mt5.copy_rates_from(symbol, timeframe, utc_from, n)
 
-        # Tuple to dataframe
+        # Преобразуем кортеж в dataframe
         rates_frame = pd.DataFrame(rates)
 
-        # Convert time in seconds into the datetime format
+        # Конвертируем время в секундах в формат datetime
         rates_frame['time'] = pd.to_datetime(rates_frame['time'], unit='s')
 
-        # Convert the column "time" in the right format
+        # Конвертируем колонку "time" в правильный формат
         rates_frame['time'] = pd.to_datetime(rates_frame['time'], format='%Y-%m-%d')
 
-        # Set column time as the index of the dataframe
+        # Устанавливаем колонку time как индекс dataframe
         rates_frame = rates_frame.set_index('time')
         return rates_frame
 
    def orders(symbol, lot, buy=True, id_position=None):
-       """ Send the orders """
+       """ Отправка ордеров """
 
-       # Initialize the connection if there is not
+       # Инициализируем соединение если его нет
        if mt5.initialize() == False:
            mt5.initialize()
 
-       # Get filling mode 
+       # Получаем режим заполнения 
        filling_mode = mt5.symbol_info(symbol).filling_mode - 1
 
-       # Take ask price
+       # Получаем цену ask
        ask_price = mt5.symbol_info_tick(symbol).ask
 
-       # Take bid price
+       # Получаем цену bid
        bid_price = mt5.symbol_info_tick(symbol).bid
 
-       # Take the point of the asset
+       # Получаем пункт актива
        point = mt5.symbol_info(symbol).point
 
        deviation = 20  # mt5.getSlippage(symbol)
-       # **************************** Open a trade *****************************
+       # **************************** Открываем сделку *****************************
        if id_position == None:
 
-           # Buy order Parameters
+           # Параметры ордера на покупку
            if buy:
                type_trade = mt5.ORDER_TYPE_BUY
                sl = ask_price*(1-0.01)
                tp = ask_price*(1+0.01)
                price = ask_price
 
-           # Sell order Parameters
+           # Параметры ордера на продажу
            else:
                type_trade = mt5.ORDER_TYPE_SELL
                sl = bid_price*(1+0.01)
                tp = bid_price*(1-0.01)
                price = bid_price
 
-           # Open the trade
+           # Открываем сделку
            request = {
                "action": mt5.TRADE_ACTION_DEAL,
                "symbol": symbol,
@@ -81,27 +81,27 @@ class MT5:
                "sl": sl,
                "tp": tp,
                "magic": 234000,
-               "comment": "python script order",
+               "comment": "ордер python скрипта",
                "type_time": mt5.ORDER_TIME_GTC,
                "type_filling": filling_mode,
            }
-           # send a trading request
+           # отправляем торговый запрос
            result = mt5.order_send(request)
            result_comment = result.comment
 
-       # **************************** Close a trade *****************************
+       # **************************** Закрываем сделку *****************************
        else:
-           # Buy order Parameters
+           # Параметры ордера на покупку
            if buy:
                type_trade = mt5.ORDER_TYPE_SELL
                price = bid_price
 
-           # Sell order Parameters
+           # Параметры ордера на продажу
            else:
                type_trade = mt5.ORDER_TYPE_BUY
                price = ask_price
 
-           # Close the trade
+           # Закрываем сделку
            request = {
                "action": mt5.TRADE_ACTION_DEAL,
                "symbol": symbol,
@@ -111,32 +111,32 @@ class MT5:
                "price": price,
                "deviation": deviation,
                "magic": 234000,
-               "comment": "python script order",
+               "comment": "ордер python скрипта",
                "type_time": mt5.ORDER_TIME_GTC,
                "type_filling": filling_mode,
            }
 
-           # send a trading request
+           # отправляем торговый запрос
            result = mt5.order_send(request)
            result_comment = result.comment
        return result.comment
 
    def resume():
-      """ Return the current positions. Position=0 --> Buy """
-      # Initialize the connection if there is not
+      """ Возвращает текущие позиции. Position=0 --> Покупка """
+      # Инициализируем соединение если его нет
       mt5.initialize()
 
-      # Define the name of the columns that we will create
+      # Определяем имена колонок, которые создадим
       colonnes = ["ticket", "position", "symbol", "volume"]
 
-      # Go take the current open trades
+      # Получаем текущие открытые сделки
       current = mt5.positions_get()
 
-      # Create a empty dataframe
+      # Создаем пустой dataframe
       summary = pd.DataFrame()
 
-      # Loop to add each row in dataframe
-      # (Can be ameliorate using of list of list)
+      # Цикл для добавления каждой строки в dataframe
+      # (Можно улучшить используя список списков)
       for element in current:
            element_pandas = pd.DataFrame([element.ticket,
                                           element.type,
@@ -150,22 +150,22 @@ class MT5:
 
    def run(symbol, long, short, lot):
 
-        # Initialize the connection if there is not
+        # Инициализируем соединение если его нет
         if mt5.initialize() == False:
             mt5.initialize()
 
-        # Choose your  symbol
+        # Выбираем символ
         print("------------------------------------------------------------------")
-        print("Date: ", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-        print("SYMBOL:", symbol)
+        print("Дата: ", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+        print("СИМВОЛ:", symbol)
 
-        # Initialize the device
+        # Инициализируем устройство
         current_open_positions = MT5.resume()
-        # Buy or sell
-        print(f"BUY: {long} \t  SHORT: {short}")
+        # Покупка или продажа
+        print(f"ПОКУПКА: {long} \t  ПРОДАЖА: {short}")
 
-        """ Close trade eventually """
-        # Extraction type trade
+        """ Закрываем сделку при необходимости """
+        # Определяем тип сделки
         try:
             position = current_open_positions.loc[current_open_positions["symbol"]==symbol].values[0][1]
 
@@ -174,40 +174,41 @@ class MT5:
             position= None
             identifier = None
 
-        print(f"POSITION: {position} \t ID: {identifier}")
+        print(f"ПОЗИЦИЯ: {position} \t ID: {identifier}")
 
-        # Close trades
+        # Закрываем сделки
         if long==True and position==0:
             long=False
 
         elif long==False and position==0:
             res = MT5.orders(symbol, lot, buy=True, id_position=identifier)
-            print(f"CLOSE LONG TRADE: {res}")
+            print(f"ЗАКРЫТИЕ ЛОНГ ПОЗИЦИИ: {res}")
 
         elif short==True and position ==1:
             short=False
 
         elif short == False and position == 1:
             res = MT5.orders(symbol, lot, buy=False, id_position=identifier)
-            print(f"CLOSE SHORT TRADE: {res}")
+            print(f"ЗАКРЫТИЕ КОРОТКОЙ ПОЗИЦИИ: {res}")
 
         else:
             pass
 
 
-        """ Buy or short """
+        """ Покупка или продажа """
         if long==True:
 
             res = MT5.orders(symbol, lot, buy=True, id_position=None)
-            print(f"OPEN LONG TRADE: {res}")
+            print(f"ОТКРЫТИЕ ЛОНГ ПОЗИЦИИ: {res}")
 
         if short==True:
             res = MT5.orders(symbol, lot, buy=False, id_position=None)
-            print(f"OPEN SHORT TRADE: {res}")
+            print(f"ОТКРЫТИЕ КОРОТКОЙ ПОЗИЦИИ: {res}")
 
         print("------------------------------------------------------------------")
 
    def close_all_night():
+        """Закрываем все позиции на ночь"""
         result = MT5.resume()
         for i in range(len(result)):
             before =  mt5.account_info().balance
